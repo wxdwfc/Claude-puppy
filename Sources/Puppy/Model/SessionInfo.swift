@@ -1,12 +1,13 @@
 import Foundation
 
 enum SessionProvider: String, Codable {
-    case claude, codex, omp
+    case claude, codex, omp, antigravity
     var label: String {
         switch self {
         case .claude: return "Claude"
         case .codex: return "Codex"
         case .omp: return "omp"
+        case .antigravity: return "Antigravity"
         }
     }
 }
@@ -43,7 +44,7 @@ enum SessionStatus: Equatable {
 /// 全字段 Optional:schema 会随 CLI 版本漂移,缺字段必须能降级显示而不是丢掉整行。
 struct SessionInfo: Identifiable, Equatable {
     var provider: SessionProvider = .claude
-    /// Codex hooks and omp explicitly record completion; startup and interruption aren't completion.
+    /// Non-Claude providers explicitly record completion; startup and interruption aren't completion.
     var explicitCompletedAt: Date? = nil
     var completionSummary: String? = nil
     let pid: Int32

@@ -7,6 +7,9 @@ let arguments = Set(CommandLine.arguments.dropFirst())
 if arguments.contains("--codex-hook") { CodexHook.receive() }
 if arguments.contains("--install-codex-hook") { exit(CodexHookInstaller.run(install: true)) }
 if arguments.contains("--uninstall-codex-hook") { exit(CodexHookInstaller.run(install: false)) }
+if arguments.contains("--antigravity-hook") { AntigravityHook.receive() }
+if arguments.contains("--install-antigravity-hook") { exit(AntigravityHookInstaller.run(install: true)) }
+if arguments.contains("--uninstall-antigravity-hook") { exit(AntigravityHookInstaller.run(install: false)) }
 
 // 最先分流:这条是被 Claude Code 每一轮收尾时拉起来的,越短越好,
 // 而且绝不能碰 stdout —— 见 StopHook.receive()。
@@ -16,7 +19,7 @@ if arguments.contains("--hook") {
 
 if arguments.contains("--help") || arguments.contains("-h") {
     print("""
-    puppy — Claude Code / Codex CLI / omp 桌面宠物
+    puppy — Claude Code / Codex CLI / omp / Antigravity CLI 桌面宠物
 
       (无参数)   启动悬浮吉祥物
       --list     打印当前 session 表后退出
@@ -33,6 +36,8 @@ if arguments.contains("--help") || arguments.contains("-h") {
       --install-codex-hook / --uninstall-codex-hook
                  往 $CODEX_HOME/hooks.json (默认 ~/.codex/hooks.json) 装/卸 Codex CLI 状态 hooks
       --codex-hook  Codex hook 自己调的,不用手敲
+      --install-antigravity-hook / --uninstall-antigravity-hook
+                 往 ~/.gemini/config/hooks.json 装/卸 Antigravity CLI 状态 hooks
     """)
     exit(0)
 }

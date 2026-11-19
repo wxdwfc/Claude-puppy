@@ -88,7 +88,7 @@ enum CLI {
     private static func printTable(_ rows: [SessionRow], header: String?) {
         if let header { print(header) }
         guard !rows.isEmpty else {
-            print("  (无运行中的 Claude / Codex / omp session)")
+            print("  (没有运行中的 CLI 会话)")
             return
         }
         let now = Date()

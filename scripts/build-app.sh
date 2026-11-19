@@ -40,10 +40,12 @@ if [ -f "$HOOK_BIN" ]; then
   echo "已刷新 Stop hook 用的二进制 $HOOK_BIN"
 fi
 
-CODEX_HOOK_BIN="$HOME/.puppy/bin/puppy-codex"
-if [ -f "$CODEX_HOOK_BIN" ]; then
-  cp "$BIN" "$CODEX_HOOK_BIN.new" && chmod +x "$CODEX_HOOK_BIN.new" && mv -f "$CODEX_HOOK_BIN.new" "$CODEX_HOOK_BIN"
-  echo "已刷新 Codex hook 用的二进制 $CODEX_HOOK_BIN"
-fi
+for provider in codex antigravity; do
+  CLI_HOOK_BIN="$HOME/.puppy/bin/puppy-$provider"
+  if [ -f "$CLI_HOOK_BIN" ]; then
+    cp "$BIN" "$CLI_HOOK_BIN.new" && chmod +x "$CLI_HOOK_BIN.new" && mv -f "$CLI_HOOK_BIN.new" "$CLI_HOOK_BIN"
+    echo "已刷新 $provider hook 用的二进制 $CLI_HOOK_BIN"
+  fi
+done
 
 echo "已生成 $APP"

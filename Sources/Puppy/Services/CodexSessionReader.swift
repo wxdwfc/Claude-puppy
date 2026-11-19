@@ -12,21 +12,11 @@ enum CodexSessionReader {
 
     static func scan(directory: URL = directory,
                      identity: (Int32) -> CodexProcess.Identity? = CodexProcess.identity) -> [SessionInfo] {
-        let files = (try? FileManager.default.contentsOfDirectory(at: directory,
-            includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
-        return files.compactMap { url in
-            guard url.pathExtension == "json",
-                  let data = try? Data(contentsOf: url),
-                  let record = try? JSONDecoder().decode(CodexSessionRecord.self, from: data),
-                  record.schemaVersion == 1,
-                  url.deletingPathExtension().lastPathComponent == String(record.process.pid),
-                  identity(record.process.pid) == record.process else { return nil }
-            return record.info
-        }
+        CodexSessionRecord.liveSessions(in: directory, identity: identity)
     }
 }
 
-struct CodexSessionRecord: Codable {
+struct CodexSessionRecord: Codable, HookSessionSnapshot {
     var schemaVersion = 1
     let process: CodexProcess.Identity
     let sessionID: String

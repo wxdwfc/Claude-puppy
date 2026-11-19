@@ -42,12 +42,7 @@ final class SessionStore: ObservableObject {
     private var lastGood: [Int32: (info: SessionInfo, at: Date)] = [:]
     private var staleDeadline: Date?
 
-    private var watcher: DirectoryWatcher?
-    /// 第二个监听:Stop hook 写的 sidecar 目录。跟上面那个完全独立 ——
-    /// 它挂了只是气泡少一句话,不影响状态。
-    private var eventsWatcher: DirectoryWatcher?
-    private var codexWatcher: DirectoryWatcher?
-    private var ompWatcher: DirectoryWatcher?
+    private var watchers: [DirectoryWatcher] = []
     private var fallbackTimer: DispatchSourceTimer?
     private var expiryTimer: DispatchSourceTimer?
     private var started = false
@@ -60,28 +55,16 @@ final class SessionStore: ObservableObject {
 
         refresh()
 
-        watcher = DirectoryWatcher(path: SessionRegistryReader.directory.path) { [weak self] in
-            Task { @MainActor in self?.refresh() }
+        // Watch only the individual registries, never a transcript directory.
+        for directory in [SessionRegistryReader.directory, SidecarStore.directory,
+                          CodexSessionReader.directory, OmpSessionReader.directory,
+                          AntigravitySessionReader.directory] {
+            let watcher = DirectoryWatcher(path: directory.path) { [weak self] in
+                Task { @MainActor in self?.refresh() }
+            }
+            watcher.start()
+            watchers.append(watcher)
         }
-        // 目录还不存在时 start() 会失败(比如从没跑过 Claude Code);
-        // 不创建目录,交给兜底定时器,等目录出现后的下一次 refresh 里重试。
-        watcher?.start()
-
-        eventsWatcher = DirectoryWatcher(path: SidecarStore.directory.path) { [weak self] in
-            Task { @MainActor in self?.refresh() }
-        }
-        // 没装 hook 时这个目录压根不存在,start() 失败是正常的,不用管。
-        eventsWatcher?.start()
-
-        codexWatcher = DirectoryWatcher(path: CodexSessionReader.directory.path) { [weak self] in
-            Task { @MainActor in self?.refresh() }
-        }
-        codexWatcher?.start()
-
-        ompWatcher = DirectoryWatcher(path: OmpSessionReader.directory.path) { [weak self] in
-            Task { @MainActor in self?.refresh() }
-        }
-        ompWatcher?.start()
 
         let timer = DispatchSource.makeTimerSource(queue: .main)
         timer.schedule(
@@ -91,10 +74,7 @@ final class SessionStore: ObservableObject {
         )
         timer.setEventHandler { [weak self] in
             guard let self else { return }
-            if self.watcher?.start() == false { /* 目录仍不存在,继续等 */ }
-            _ = self.eventsWatcher?.start()
-            _ = self.codexWatcher?.start()
-            _ = self.ompWatcher?.start()
+            for watcher in self.watchers { watcher.start() }
             self.refresh()
         }
         timer.resume()
@@ -102,10 +82,8 @@ final class SessionStore: ObservableObject {
     }
 
     func stop() {
-        watcher?.stop(); watcher = nil
-        eventsWatcher?.stop(); eventsWatcher = nil
-        codexWatcher?.stop(); codexWatcher = nil
-        ompWatcher?.stop(); ompWatcher = nil
+        for watcher in watchers { watcher.stop() }
+        watchers.removeAll()
         fallbackTimer?.cancel(); fallbackTimer = nil
         expiryTimer?.cancel(); expiryTimer = nil
         started = false
@@ -130,7 +108,10 @@ final class SessionStore: ObservableObject {
     func refresh() {
         let result = SessionRegistryReader.scan()
         let now = Date()
-        let scanned = merge(result, now: now) + CodexSessionReader.scan() + OmpSessionReader.scan()
+        var scanned = merge(result, now: now)
+        scanned.append(contentsOf: CodexSessionReader.scan())
+        scanned.append(contentsOf: OmpSessionReader.scan())
+        scanned.append(contentsOf: AntigravitySessionReader.scan())
         let notes = SidecarStore.scan(now: now)
 
         let newRows = Self.sorted(scanned.map { info in

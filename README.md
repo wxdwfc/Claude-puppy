@@ -1,7 +1,7 @@
 # Puppy
 
-A small pet that sits on your desktop and shows you what Claude Code, local Codex CLI, and omp
-sessions in iTerm2 are doing right now. What it looks like is a swappable skin, and the one in the repo
+A small pet that sits on your desktop and shows you what Claude Code, Codex CLI, omp, and
+Antigravity CLI sessions in iTerm2 are doing right now. What it looks like is a swappable skin, and the one in the repo
 is only a default. Put in your own cat, your avatar, or a plain colored square.
 
 [![platform](https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey)](https://www.apple.com/macos/)
@@ -140,6 +140,25 @@ a new turn or session switch cancels the pending completion.
 Checked with omp 18.12.2. Headless/subagent sessions are excluded. Approval/input waits
 remain running rather than producing waiting bubbles. No transcripts or credentials are read.
 Events before installation cannot be recovered; dead-process snapshots are ignored.
+
+### Antigravity CLI (`agy`) sessions
+
+Run `make antigravity-hook`, then `make run`. Start a new `agy` in iTerm2 and send a
+prompt. Use `/hooks` in `agy` to check that the `puppy` group is enabled, and `make list`
+to see its `Antigravity` row. Click the row to return to that terminal.
+
+Puppy observes [lifecycle hooks](https://antigravity.google/docs/hooks?app=cli) and
+shows a completion bubble only when a normal turn ends with no background work.
+Approval waits still look busy; bubbles contain no answer text. Puppy doesn't read
+transcripts or change the CLI's permissions or status line. Print mode, ACP, remote agents,
+and the Antigravity app/IDE are not tracked.
+
+Verified with `agy` 1.5.12. To avoid assigning another conversation's event to your
+terminal, Puppy checks that `agy` holds that conversation's presence file open. If a
+future CLI changes that mechanism, the row may be missing rather than misattributed.
+
+`make antigravity-unhook` removes Puppy's group from `~/.gemini/config/hooks.json`;
+unrelated groups are preserved and changes are backed up. Restart `agy` after removal.
 
 ### Bossing it around
 

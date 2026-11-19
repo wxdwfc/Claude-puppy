@@ -1,4 +1,4 @@
-.PHONY: app run stop list watch build clean skin shot hook unhook codex-hook codex-unhook omp-hook omp-unhook test
+.PHONY: app run stop list watch build clean skin shot hook unhook codex-hook codex-unhook antigravity-hook antigravity-unhook omp-hook omp-unhook test
 
 APP := .build/Puppy.app
 
@@ -47,6 +47,12 @@ codex-hook: build
 
 codex-unhook: build
 	@./.build/debug/Puppy --uninstall-codex-hook
+
+antigravity-hook: build
+	@./.build/debug/Puppy --install-antigravity-hook
+
+antigravity-unhook: build
+	@./.build/debug/Puppy --uninstall-antigravity-hook
 
 omp-hook:
 	@bash scripts/install-omp.sh install

@@ -1,6 +1,6 @@
 # Puppy
 
-一只悬浮在桌面上的小宠物,展示 iTerm2 里 Claude Code、本地 Codex CLI 和 omp session 的状态。
+一只悬浮在桌面上的小宠物，展示 iTerm2 里 Claude Code、Codex CLI、omp 和 Antigravity CLI 的会话状态。
 形象是一套可替换的贴图 —— 内置的那只只是默认值,换成你自己的猫、你的头像、一个纯色方块都行。
 
 [![platform](https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey)](https://www.apple.com/macos/)
@@ -105,6 +105,23 @@ make unhook     # 卸干净,不留渣
 
 已用 omp 18.12.2 验证。无界面模式和子代理不进列表；权限确认、输入等待目前仍显示运行中，
 不生成等待气泡。不读取 transcript 或凭据，安装前的事件不能补回，死进程残留记录会被忽略。
+
+### Antigravity CLI（`agy`）会话
+
+运行 `make antigravity-hook` 和 `make run`，在 iTerm2 新开一个 `agy` 并发送提示词。
+在 `agy` 的 `/hooks` 里能看到已启用的 `puppy` 分组。用 `make list` 查看 `Antigravity`
+这一行，或点击小狗列表里的会话跳回对应终端。
+
+Puppy 通过[生命周期 hooks](https://antigravity.google/docs/hooks?app=cli) 识别运行状态，
+只有正常结束且没有后台任务时才弹出完成气泡。权限确认仍显示运行中；不读取聊天记录，
+不展示回答摘要，也不修改审批策略或状态栏。仅支持本地交互式 CLI，不跟踪 `agy -p`、
+ACP、远程代理或 Antigravity 图形应用。
+
+已用 `agy` 1.5.12 验证。为避免串台，Puppy 会确认该终端的 `agy` 进程持有对应会话的
+presence 文件；如果后续版本更改这个机制，Puppy 会忽略无法归属的事件。
+
+`make antigravity-unhook` 从 `~/.gemini/config/hooks.json` 移除 Puppy 的分组。
+配置改动前会备份，其他 hooks 保留；卸载后重启 `agy`。
 
 ## 用起来
 
