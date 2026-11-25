@@ -110,7 +110,7 @@ final class MascotContainerView: NSView {
     private var windowOrigin: NSPoint?        // 按下时的窗口原点
     private var didDrag = false
 
-    private static let clickSlop: CGFloat = 4
+    static let clickSlop: CGFloat = 4
 
     // app 不在前台时也要第一下就响应,否则每次都得先点一下激活。
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }

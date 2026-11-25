@@ -37,7 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 气泡栈贴着小狗放,所以锚点每次现取。
         bubbleStack = BubbleStackController(
             store: store,
-            anchor: { [weak self] in self?.mascotPanel.frame ?? .zero },
+            mascot: mascotPanel,
             onSelect: { [weak self] pid in self?.focus(pid: pid) },
             onOverflow: { [weak self] in self?.openList() }
         )

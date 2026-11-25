@@ -14,8 +14,7 @@ import SwiftUI
 @MainActor
 final class BubbleStackController {
     private let store: SessionStore
-    private let panel: NSPanel
-    private let anchor: () -> NSRect
+    private let panel: BubblePanel
     private let onSelect: (Int32) -> Void
     private let onOverflow: () -> Void
     private var cancellable: AnyCancellable?
@@ -27,20 +26,14 @@ final class BubbleStackController {
     }
 
     init(store: SessionStore,
-         anchor: @escaping () -> NSRect,
+         mascot: NSWindow,
          onSelect: @escaping (Int32) -> Void,
          onOverflow: @escaping () -> Void) {
         self.store = store
-        self.anchor = anchor
         self.onSelect = onSelect
         self.onOverflow = onOverflow
 
-        panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: BubbleStackView.width, height: BubbleStackView.rowHeight),
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
+        panel = BubblePanel(mascot: mascot)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -87,7 +80,7 @@ final class BubbleStackController {
             return
         }
 
-        let frame = anchor()
+        let frame = panel.mascot.frame
         let tailOnRight = prefersLeftSide(of: frame)
         // hosting view 只建一次(建在 start() 里)。每次重建的话 onAppear 会对**所有**条目重跑,
         // 整摞每分钟(时长标签跳字时)集体弹一次,像抽风。
@@ -101,8 +94,14 @@ final class BubbleStackController {
         BubbleStackView(
             store: store,
             tailOnRight: tailOnRight,
-            onSelect: onSelect,
-            onOverflow: onOverflow
+            onSelect: { [weak self] pid in
+                guard let self, !panel.didDrag else { return }
+                onSelect(pid)
+            },
+            onOverflow: { [weak self] in
+                guard let self, !panel.didDrag else { return }
+                onOverflow()
+            }
         )
     }
 
@@ -149,6 +148,47 @@ final class BubbleStackController {
 
     private func screen(for rect: NSRect) -> NSScreen {
         NSScreen.screens.first { $0.frame.intersects(rect) } ?? NSScreen.main ?? NSScreen.screens[0]
+    }
+}
+
+/// SwiftUI 负责按下反馈和点击命中；整个栈共用窗口级拖动，即使途中条目消失也不会换目标。
+private final class BubblePanel: NSPanel {
+    let mascot: NSWindow
+    private var press: (mouse: NSPoint, mascot: NSPoint)?
+    private(set) var didDrag = false
+
+    init(mascot: NSWindow) {
+        self.mascot = mascot
+        super.init(contentRect: NSRect(x: 0, y: 0, width: BubbleStackView.width, height: BubbleStackView.rowHeight),
+                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown:
+            didDrag = false
+            press = (convertPoint(toScreen: event.locationInWindow), mascot.frame.origin)
+        case .leftMouseDragged, .leftMouseUp:
+            if let press {
+                // 气泡窗口也在移动（还可能换边），位移必须相对按下时的屏幕坐标。
+                let point = convertPoint(toScreen: event.locationInWindow)
+                let dx = point.x - press.mouse.x
+                let dy = point.y - press.mouse.y
+                if didDrag || hypot(dx, dy) >= MascotContainerView.clickSlop {
+                    didDrag = true
+                    mascot.setFrameOrigin(NSPoint(x: press.mascot.x + dx, y: press.mascot.y + dy))
+                }
+            }
+            if event.type == .leftMouseUp {
+                press = nil
+                if didDrag, !mascot.frameAutosaveName.isEmpty {
+                    mascot.saveFrame(usingName: mascot.frameAutosaveName)
+                }
+            }
+        default:
+            break
+        }
+        super.sendEvent(event)
     }
 }
 
