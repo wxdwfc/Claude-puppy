@@ -169,10 +169,11 @@ unrelated groups are preserved and changes are backed up. Restart `agy` after re
 | **Drag Puppy or a bubble** | Move them together without opening a session. A grabbed bubble only switches sides after you let go. |
 | **Right-click** | Open list / refresh / reset position / change skin / quit |
 
-It has no Dock icon, and right-clicking it is the only way out.
+Puppy starts in the center of the main screen's usable area on every launch. It has no
+Dock icon; right-click it to quit.
 
 When it covers something you need, you don't have to aim a drag at it. One click shoves it
-to the next corner over, and every position is remembered. If you left it stranded in the
+to the next corner over. If you left it stranded in the
 middle of the screen, the first click snaps it to the nearest corner before the rotation
 picks up again. A double-click makes it hop once too, then it runs back before the list opens.
 

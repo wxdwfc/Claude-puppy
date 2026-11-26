@@ -22,18 +22,17 @@ final class MascotPanel: NSPanel {
         isReleasedWhenClosed = false
         isFloatingPanel = true
         self.contentView = contentView
-        setFrameAutosaveName("PuppyMascot")   // 位置持久化
     }
 
     // 永远不成为 key/main —— 否则点它就会抢焦点,整个设计就废了。
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
-    /// 没有保存过位置时,默认落在主屏右下角。
-    func placeDefaultIfNeeded() {
-        if setFrameUsingName("PuppyMascot") { return }
-        setFrameOrigin(perches.first ?? .zero)
-        saveFrame(usingName: "PuppyMascot")
+    /// 取可用区域的几何中心，避开菜单栏和 Dock。
+    var defaultOrigin: NSPoint? {
+        guard let area = NSScreen.main?.visibleFrame else { return nil }
+        return NSPoint(x: (area.midX - frame.width / 2).rounded(),
+                       y: (area.midY - frame.height / 2).rounded())
     }
 
     // MARK: - 换窝
@@ -73,17 +72,14 @@ final class MascotPanel: NSPanel {
              completion: completion)
     }
 
-    /// 带动画地挪窝,落地后存位置。动画过程中 didMove 会照常发,气泡栈自己跟得上。
+    /// 动画过程中 didMove 会照常发,气泡栈自己跟得上。
     func move(to origin: NSPoint, duration: TimeInterval, completion: @escaping () -> Void) {
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = duration
             ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             animator().setFrameOrigin(origin)
-        } completionHandler: { [weak self] in
-            MainActor.assumeIsolated {
-                self?.saveFrame(usingName: "PuppyMascot")
-                completion()
-            }
+        } completionHandler: {
+            MainActor.assumeIsolated { completion() }
         }
     }
 }
@@ -133,9 +129,8 @@ final class MascotContainerView: NSView {
 
     override func mouseUp(with event: NSEvent) {
         defer { dragOrigin = nil; windowOrigin = nil }
-        if didDrag {
-            window?.saveFrame(usingName: "PuppyMascot")
-        } else if event.clickCount >= 2 {
+        guard !didDrag else { return }
+        if event.clickCount >= 2 {
             onDoubleClick?()
         } else {
             onClick?()

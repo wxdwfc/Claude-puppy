@@ -189,12 +189,7 @@ private final class BubblePanel: NSPanel {
             }
             if event.type == .leftMouseUp {
                 press = nil
-                if didDrag {
-                    if !mascot.frameAutosaveName.isEmpty {
-                        mascot.saveFrame(usingName: mascot.frameAutosaveName)
-                    }
-                    onDragEnded?()
-                }
+                if didDrag { onDragEnded?() }
             }
         default:
             break

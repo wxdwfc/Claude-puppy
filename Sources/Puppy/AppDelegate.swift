@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mascot.menu = buildMenu()
 
         mascotPanel = MascotPanel(contentView: mascot)
-        mascotPanel.placeDefaultIfNeeded()
+        if let home = mascotPanel.defaultOrigin { mascotPanel.setFrameOrigin(home) }
         mascotPanel.orderFrontRegardless()
 
         // 气泡栈贴着小狗放,所以锚点每次现取。
@@ -187,7 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func refreshNow() { store.refresh() }
 
     @objc private func resetPosition() {
-        guard let home = mascotPanel.perches.first else { return }
+        guard let home = mascotPanel.defaultOrigin else { return }
         mascotPanel.move(to: home, duration: 0.2) { [weak self] in self?.bubbleStack.relayout() }
     }
 
