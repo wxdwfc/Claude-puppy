@@ -6,7 +6,10 @@ final class BubbleDragTests: XCTestCase {
     @MainActor
     func testDraggingBubbleMovesMascotWithoutSelectingSession() throws {
         _ = NSApplication.shared
-        let mascot = NSPanel(contentRect: NSRect(x: 400, y: 200, width: 112, height: 112),
+        let screen = try XCTUnwrap(NSScreen.main)
+        let origin = NSPoint(x: screen.visibleFrame.minX + BubbleStackView.width,
+                             y: screen.visibleFrame.midY.rounded())
+        let mascot = NSPanel(contentRect: NSRect(origin: origin, size: NSSize(width: 112, height: 112)),
                              styleMask: [.borderless], backing: .buffered, defer: false)
         let store = SessionStore()
         let now = Date()
@@ -30,16 +33,23 @@ final class BubbleDragTests: XCTestCase {
         }
 
         let start = NSPoint(x: bubble.frame.midX, y: bubble.frame.midY)
-        let end = NSPoint(x: start.x + 20, y: start.y + 10)
+        let end = NSPoint(x: start.x + 20, y: start.y)
+        XCTAssertGreaterThan(start.x, mascot.frame.maxX)
         try send(.leftMouseDown, at: start)
-        try send(.leftMouseDragged, at: end)
-        XCTAssertEqual(mascot.frame.origin, NSPoint(x: 420, y: 210))
-        stack.relayout()
+        for dx: CGFloat in [20, -10, 20] {
+            let pointer = NSPoint(x: start.x + dx, y: start.y)
+            try send(.leftMouseDragged, at: pointer)
+            stack.relayout()
+            XCTAssertEqual(mascot.frame.origin, NSPoint(x: origin.x + dx, y: origin.y))
+            XCTAssertEqual(bubble.frame.midX, pointer.x, accuracy: 0.5)
+        }
         try send(.leftMouseUp, at: end)
+        XCTAssertLessThan(bubble.frame.midX, mascot.frame.minX)
         XCTAssertTrue(selected.isEmpty)
 
-        try send(.leftMouseDown, at: end)
-        try send(.leftMouseUp, at: end)
+        let click = NSPoint(x: bubble.frame.midX, y: bubble.frame.midY)
+        try send(.leftMouseDown, at: click)
+        try send(.leftMouseUp, at: click)
         XCTAssertEqual(selected, [42])
     }
 }

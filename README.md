@@ -166,7 +166,7 @@ unrelated groups are preserved and changes are backed up. Restart `agy` after re
 |---|---|
 | **Click** | Move house: hop to the next corner of the current screen (bottom right, bottom left, top left, top right, around again) |
 | **Double-click** | Open or close the session list |
-| **Drag Puppy or a bubble** | Move Puppy and its bubbles together without opening a session |
+| **Drag Puppy or a bubble** | Move them together without opening a session. A grabbed bubble only switches sides after you let go. |
 | **Right-click** | Open list / refresh / reset position / change skin / quit |
 
 It has no Dock icon, and right-clicking it is the only way out.

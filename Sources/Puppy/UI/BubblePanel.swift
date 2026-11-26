@@ -60,6 +60,7 @@ final class BubbleStackController {
         // 窗口按 SwiftUI 的固有尺寸缩放 —— 栈一空高度就被压成 0。
         hosting.sizingOptions = []
         self.hosting = hosting
+        panel.onDragEnded = { [weak self] in self?.relayout() }
         panel.contentView = hosting
         panel.orderFrontRegardless()
 
@@ -81,12 +82,13 @@ final class BubbleStackController {
         }
 
         let frame = panel.mascot.frame
-        let tailOnRight = prefersLeftSide(of: frame)
-        // hosting view 只建一次(建在 start() 里)。每次重建的话 onAppear 会对**所有**条目重跑,
-        // 整摞每分钟(时长标签跳字时)集体弹一次,像抽风。
-        hosting?.rootView = makeView(tailOnRight: tailOnRight)
+        let dragOffsetX = panel.dragOffsetX
+        let tailOnRight = dragOffsetX == nil ? prefersLeftSide(of: frame) : hosting?.rootView.tailOnRight ?? true
+        if hosting?.rootView.tailOnRight != tailOnRight {
+            hosting?.rootView = makeView(tailOnRight: tailOnRight)
+        }
 
-        layout(tailOnRight: tailOnRight, anchor: frame, itemCount: count)
+        layout(tailOnRight: tailOnRight, anchor: frame, itemCount: count, dragOffsetX: dragOffsetX)
         show()
     }
 
@@ -124,16 +126,20 @@ final class BubbleStackController {
         return anchorFrame.minX - BubbleStackView.width - 4 >= visible.minX
     }
 
-    private func layout(tailOnRight: Bool, anchor anchorFrame: NSRect, itemCount: Int) {
+    private func layout(tailOnRight: Bool, anchor anchorFrame: NSRect, itemCount: Int, dragOffsetX: CGFloat?) {
         let visible = screen(for: anchorFrame).visibleFrame
         let width = BubbleStackView.width
         let height = BubbleStackView.height(itemCount: itemCount)
         let overlap: CGFloat = 2      // 尾巴稍微探进小狗一点,看着才是连着的
 
-        var x = tailOnRight
-            ? anchorFrame.minX - width + overlap
-            : anchorFrame.maxX - overlap
-        x = max(visible.minX + 4, min(x, visible.maxX - width - 4))
+        let x: CGFloat
+        if let dragOffsetX {
+            // 拖的是气泡本身:保持抓住的位置,松手后再换边、贴回屏幕内。
+            x = anchorFrame.minX + dragOffsetX
+        } else {
+            let preferredX = tailOnRight ? anchorFrame.minX - width + overlap : anchorFrame.maxX - overlap
+            x = max(visible.minX + 4, min(preferredX, visible.maxX - width - 4))
+        }
 
         // panel 的 y 是底边,所以最下面那条(= 最紧急的)对着脸,整摞往上长。
         // 对着眼睛那一行,不是窗口正中 —— 正中会落到肚子上。
@@ -154,7 +160,9 @@ final class BubbleStackController {
 /// SwiftUI 负责按下反馈和点击命中；整个栈共用窗口级拖动，即使途中条目消失也不会换目标。
 private final class BubblePanel: NSPanel {
     let mascot: NSWindow
-    private var press: (mouse: NSPoint, mascot: NSPoint)?
+    var onDragEnded: (() -> Void)?
+    private var press: (mouse: NSPoint, mascot: NSPoint, offsetX: CGFloat)?
+    var dragOffsetX: CGFloat? { didDrag ? press?.offsetX : nil }
     private(set) var didDrag = false
 
     init(mascot: NSWindow) {
@@ -167,10 +175,10 @@ private final class BubblePanel: NSPanel {
         switch event.type {
         case .leftMouseDown:
             didDrag = false
-            press = (convertPoint(toScreen: event.locationInWindow), mascot.frame.origin)
+            press = (convertPoint(toScreen: event.locationInWindow), mascot.frame.origin, frame.minX - mascot.frame.minX)
         case .leftMouseDragged, .leftMouseUp:
             if let press {
-                // 气泡窗口也在移动（还可能换边），位移必须相对按下时的屏幕坐标。
+                // 两扇窗口都在移动,位移必须相对按下时的屏幕坐标。
                 let point = convertPoint(toScreen: event.locationInWindow)
                 let dx = point.x - press.mouse.x
                 let dy = point.y - press.mouse.y
@@ -181,8 +189,11 @@ private final class BubblePanel: NSPanel {
             }
             if event.type == .leftMouseUp {
                 press = nil
-                if didDrag, !mascot.frameAutosaveName.isEmpty {
-                    mascot.saveFrame(usingName: mascot.frameAutosaveName)
+                if didDrag {
+                    if !mascot.frameAutosaveName.isEmpty {
+                        mascot.saveFrame(usingName: mascot.frameAutosaveName)
+                    }
+                    onDragEnded?()
                 }
             }
         default:
