@@ -171,6 +171,8 @@ unrelated groups are preserved and changes are backed up. Restart `agy` after re
 
 Puppy starts in the center of the main screen's usable area on every launch. It has no
 Dock icon; right-click it to quit.
+Dragging Puppy or a bubble keeps the mascot inside the pointer's screen. If a display
+disconnects, Puppy moves back into view.
 
 When it covers something you need, you don't have to aim a drag at it. One click shoves it
 to the next corner over. If you left it stranded in the

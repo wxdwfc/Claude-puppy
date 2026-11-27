@@ -9,8 +9,8 @@ final class BubbleDragTests: XCTestCase {
         let screen = try XCTUnwrap(NSScreen.main)
         let origin = NSPoint(x: screen.visibleFrame.minX + BubbleStackView.width,
                              y: screen.visibleFrame.midY.rounded())
-        let mascot = NSPanel(contentRect: NSRect(origin: origin, size: NSSize(width: 112, height: 112)),
-                             styleMask: [.borderless], backing: .buffered, defer: false)
+        let mascot = MascotPanel(contentView: NSView())
+        mascot.setFrameOrigin(origin)
         let store = SessionStore()
         let now = Date()
         let session = SessionInfo(provider: .antigravity, pid: 42, sessionId: "bubble", cwd: "/tmp",
@@ -50,6 +50,21 @@ final class BubbleDragTests: XCTestCase {
         let click = NSPoint(x: bubble.frame.midX, y: bubble.frame.midY)
         try send(.leftMouseDown, at: click)
         try send(.leftMouseUp, at: click)
+        XCTAssertEqual(selected, [42])
+
+        // 从右边缘抓气泡继续向右拖，再抓住它往左拉。松手不能弹回右边缘。
+        mascot.setFrameOrigin(NSPoint(x: screen.visibleFrame.maxX - mascot.frame.width, y: origin.y))
+        stack.relayout()
+        for dx: CGFloat in [160, -64] {
+            let start = NSPoint(x: bubble.frame.midX, y: bubble.frame.midY)
+            let end = NSPoint(x: start.x + dx, y: start.y)
+            try send(.leftMouseDown, at: start)
+            try send(.leftMouseDragged, at: end)
+            stack.relayout()
+            try send(.leftMouseUp, at: end)
+            XCTAssertTrue(screen.visibleFrame.contains(mascot.frame))
+            if dx < 0 { XCTAssertEqual(bubble.frame.midX, end.x, accuracy: 0.5) }
+        }
         XCTAssertEqual(selected, [42])
     }
 }

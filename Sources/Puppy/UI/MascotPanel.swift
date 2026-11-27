@@ -35,6 +35,14 @@ final class MascotPanel: NSPanel {
                        y: (area.midY - frame.height / 2).rounded())
     }
 
+    func moveOnScreen(to origin: NSPoint, near pointer: NSPoint) {
+        let target = NSScreen.screens.first { $0.frame.contains(pointer) } ?? screen ?? NSScreen.main
+        guard let area = target?.visibleFrame else { return }
+        let point = NSPoint(x: max(area.minX, min(origin.x, area.maxX - frame.width)),
+                            y: max(area.minY, min(origin.y, area.maxY - frame.height)))
+        if frame.origin != point { setFrameOrigin(point) }
+    }
+
     // MARK: - 换窝
 
     private static let perchMargin: CGFloat = 24
@@ -112,22 +120,27 @@ final class MascotContainerView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        dragOrigin = NSEvent.mouseLocation
+        dragOrigin = window?.convertPoint(toScreen: event.locationInWindow)
         windowOrigin = window?.frame.origin
         didDrag = false
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let dragOrigin, let windowOrigin, let window else { return }
-        let now = NSEvent.mouseLocation
+        updateDrag(with: event)
+    }
+
+    private func updateDrag(with event: NSEvent) {
+        guard let dragOrigin, let windowOrigin, let panel = window as? MascotPanel else { return }
+        let now = panel.convertPoint(toScreen: event.locationInWindow)
         let dx = now.x - dragOrigin.x
         let dy = now.y - dragOrigin.y
         if !didDrag && hypot(dx, dy) < Self.clickSlop { return }
         didDrag = true
-        window.setFrameOrigin(NSPoint(x: windowOrigin.x + dx, y: windowOrigin.y + dy))
+        panel.moveOnScreen(to: NSPoint(x: windowOrigin.x + dx, y: windowOrigin.y + dy), near: now)
     }
 
     override func mouseUp(with event: NSEvent) {
+        updateDrag(with: event)
         defer { dragOrigin = nil; windowOrigin = nil }
         guard !didDrag else { return }
         if event.clickCount >= 2 {

@@ -70,6 +70,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        guard let panel = mascotPanel, !NSScreen.screens.contains(where: { $0.visibleFrame.contains(panel.frame) })
+        else { return }
+        panel.moveOnScreen(to: panel.frame.origin, near: NSPoint(x: panel.frame.midX, y: panel.frame.midY))
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         store.stop()
     }

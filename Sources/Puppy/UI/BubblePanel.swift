@@ -26,7 +26,7 @@ final class BubbleStackController {
     }
 
     init(store: SessionStore,
-         mascot: NSWindow,
+         mascot: MascotPanel,
          onSelect: @escaping (Int32) -> Void,
          onOverflow: @escaping () -> Void) {
         self.store = store
@@ -159,13 +159,13 @@ final class BubbleStackController {
 
 /// SwiftUI 负责按下反馈和点击命中；整个栈共用窗口级拖动，即使途中条目消失也不会换目标。
 private final class BubblePanel: NSPanel {
-    let mascot: NSWindow
+    let mascot: MascotPanel
     var onDragEnded: (() -> Void)?
     private var press: (mouse: NSPoint, mascot: NSPoint, offsetX: CGFloat)?
     var dragOffsetX: CGFloat? { didDrag ? press?.offsetX : nil }
     private(set) var didDrag = false
 
-    init(mascot: NSWindow) {
+    init(mascot: MascotPanel) {
         self.mascot = mascot
         super.init(contentRect: NSRect(x: 0, y: 0, width: BubbleStackView.width, height: BubbleStackView.rowHeight),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -184,7 +184,7 @@ private final class BubblePanel: NSPanel {
                 let dy = point.y - press.mouse.y
                 if didDrag || hypot(dx, dy) >= MascotContainerView.clickSlop {
                     didDrag = true
-                    mascot.setFrameOrigin(NSPoint(x: press.mascot.x + dx, y: press.mascot.y + dy))
+                    mascot.moveOnScreen(to: NSPoint(x: press.mascot.x + dx, y: press.mascot.y + dy), near: point)
                 }
             }
             if event.type == .leftMouseUp {
